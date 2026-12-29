@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>APEX RIDE — Hyper Bike Racing</title>
+<link rel="icon" href="data:,">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0b0e13;font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;color:#eef2f6;-webkit-user-select:none;user-select:none}
+  #game{position:fixed;inset:0;touch-action:none}
+  #game canvas{display:block}
+  .panel{background:rgba(9,13,20,.74);border:1px solid rgba(255,255,255,.13);border-radius:12px;backdrop-filter:blur(8px);box-shadow:0 8px 30px rgba(0,0,0,.45)}
+  .hud{position:fixed;z-index:5}
+  #topLeft{top:14px;left:14px;padding:10px 14px;min-width:178px}
+  #topLeft .lab{font-size:10px;letter-spacing:2px;color:#9fb2c8}
+  #topLeft .big{font-size:24px;font-weight:800;line-height:1.05;color:#fff}
+  #topLeft .row{font-size:12px;color:#c8d6e4;margin-top:2px}
+  #topLeft .row b{color:#ffb35c}
+  #topRight{top:14px;right:14px;display:flex;gap:8px}
+  .iconBtn{width:42px;height:42px;border-radius:10px;background:rgba(9,13,20,.74);border:1px solid rgba(255,255,255,.16);color:#fff;font-size:18px;cursor:pointer}
+  .iconBtn:active{transform:scale(.94)}
+  #speedoWrap{right:14px;bottom:14px;padding:10px 12px 12px;text-align:center}
+  #speedo{display:block;margin:0 auto}
+  #nitroWrap{margin-top:6px}
+  #nitroWrap .lab{font-size:9px;letter-spacing:2px;color:#7fd4ff;text-align:left}
+  #nitroBarBg{height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:2px}
+  #nitroBar{height:100%;width:100%;background:linear-gradient(90deg,#1e9be0,#7fd4ff,#c9f2ff);border-radius:5px;transition:width .08s linear}
+  #nitroBar.low{background:linear-gradient(90deg,#b45309,#f59e0b)}
+  #mapWrap{left:14px;bottom:14px;padding:8px}
+  #minimap{display:block}
+  #countTxt{position:fixed;top:34%;left:50%;transform:translate(-50%,-50%);font-size:110px;font-weight:900;letter-spacing:4px;color:#fff;text-shadow:0 0 34px rgba(255,140,26,.9),0 6px 0 rgba(0,0,0,.35);z-index:8;pointer-events:none;opacity:0}
+  #toast{position:fixed;top:86px;left:50%;transform:translateX(-50%);z-index:8;padding:9px 20px;border-radius:999px;background:rgba(9,13,20,.82);border:1px solid rgba(255,179,92,.45);color:#ffd9a8;font-size:14px;font-weight:700;letter-spacing:1px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+  #hintBar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:4;font-size:11px;letter-spacing:1px;color:rgba(255,255,255,.62);background:rgba(9,13,20,.45);padding:6px 14px;border-radius:999px;pointer-events:none;white-space:nowrap}
+  /* ---------- menu / panels ---------- */
+  .overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(5,8,12,.28),rgba(5,8,12,.78));overflow-y:auto;padding:18px 10px}
+  .overlay.hidden{display:none}
+  .card{width:min(1040px,96vw);padding:26px 30px 22px;text-align:center}
+  h1.logo{font-size:52px;font-weight:900;letter-spacing:5px;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.4)}
+  h1.logo span{color:#ff8c1a}
+  .sub{font-size:12px;letter-spacing:5px;color:#9fd8ff;margin-top:2px}
+  .tagline{margin-top:10px;font-size:14px;color:#c8d6e4}
+  .tagline b{color:#ffb35c}
+  #bikeCards{display:flex;gap:14px;margin:20px 0 6px;flex-wrap:wrap;justify-content:center}
+  .bikeCard{width:296px;max-width:92vw;text-align:left;padding:14px 16px;cursor:pointer;border:2px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(255,255,255,.05);transition:all .15s}
+  .bikeCard:hover{border-color:rgba(255,140,26,.6)}
+  .bikeCard.sel{border-color:#ff8c1a;background:rgba(255,140,26,.13);box-shadow:0 0 22px rgba(255,140,26,.35)}
+  .bikeCard .emoji{font-size:40px;line-height:1}
+  .bikeCard h3{font-size:17px;margin-top:6px;color:#fff;letter-spacing:.5px}
+  .bikeCard .desc{font-size:11.5px;color:#9fb2c8;margin:2px 0 10px}
+  .stat{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:1px;color:#c8d6e4;margin-top:5px}
+  .stat .nm{width:64px}
+  .stat .barBg{flex:1;height:7px;border-radius:4px;background:rgba(255,255,255,.13);overflow:hidden}
+  .stat .bar{height:100%;background:linear-gradient(90deg,#ff8c1a,#ffc46b);border-radius:4px}
+  .stat .vl{width:34px;text-align:right;color:#ffb35c;font-weight:700}
+  .customRow{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+  .customBox .lab{font-size:10px;letter-spacing:2px;color:#9fb2c8;margin-bottom:7px}
+  .swatches{display:flex;gap:8px;justify-content:center}
+  .sw{width:32px;height:32px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer}
+  .sw.sel{border-color:#fff;box-shadow:0 0 0 2px #ff8c1a}
+  .visorBtn{padding:7px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#dbe7f3;font-size:12px;font-weight:700;cursor:pointer}
+  .visorBtn.sel{border-color:#ff8c1a;color:#ffb35c;background:rgba(255,140,26,.15)}
+  .btnRow{display:flex;gap:14px;justify-content:center;margin-top:22px;flex-wrap:wrap}
+  .bigBtn{padding:15px 36px;font-size:17px;font-weight:900;letter-spacing:2px;border:none;border-radius:12px;cursor:pointer;color:#14100a;background:linear-gradient(180deg,#ffb35c,#ff8c1a);box-shadow:0 6px 0 #9a4d00,0 12px 26px rgba(0,0,0,.5)}
+  .bigBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #9a4d00}
+  .bigBtn.blue{background:linear-gradient(180deg,#7fd4ff,#2196d6);box-shadow:0 6px 0 #0d5b8a,0 12px 26px rgba(0,0,0,.5);color:#08131c}
+  .modeBtn{padding:13px 24px;font-size:14px;font-weight:800;letter-spacing:1px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:#eef2f6;cursor:pointer}
+  .modeBtn:active{transform:scale(.96)}
+  .helpGrid{display:flex;gap:10px 28px;justify-content:center;flex-wrap:wrap;margin-top:20px;font-size:12px;color:#b9c9da}
+  .helpGrid b{color:#ffb35c}
+  .bestLine{margin-top:14px;font-size:12px;color:#9fd8ff;letter-spacing:1px}
+  .loadLine{margin-top:6px;font-size:11px;color:#7e93a9}
+  .statsGrid{display:flex;gap:14px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+  .statBox{min-width:130px;padding:12px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+  .statBox .v{font-size:24px;font-weight:900;color:#fff}
+  .statBox .k{font-size:10px;letter-spacing:2px;color:#9fb2c8;margin-top:3px}
+  /* ---------- touch ---------- */
+  #touchUI{position:fixed;inset:0;z-index:6;pointer-events:none;display:none}
+  body.touch #touchUI{display:block}
+  body.touch #hintBar{display:none}
+  .tbtn{position:absolute;pointer-events:auto;width:74px;height:74px;border-radius:50%;background:rgba(10,15,22,.55);border:2px solid rgba(255,255,255,.35);color:#fff;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;text-align:center;touch-action:none}
+  .tbtn.on{background:rgba(255,140,26,.55)}
+  #tLeft{left:16px;bottom:210px;font-size:26px}
+  #tRight{left:104px;bottom:210px;font-size:26px}
+  #tGas{right:16px;bottom:210px;width:86px;height:86px;font-size:15px;border-color:rgba(127,255,170,.6)}
+  #tBrake{right:116px;bottom:196px;border-color:rgba(255,120,120,.6)}
+  #tNitro{right:30px;bottom:306px;width:64px;height:64px;color:#7fd4ff;border-color:rgba(127,212,255,.65)}
+  @media (max-width:760px){
+    h1.logo{font-size:34px}
+    #mapWrap{display:none}
+    #topLeft{min-width:140px}
+    #topLeft .big{font-size:19px}
+    #speedoWrap{transform:scale(.78);transform-origin:bottom right}
+  }
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div class="hud panel" id="topLeft" style="display:none">
+  <div class="lab" id="modeLab">TIME TRIAL</div>
+  <div class="big" id="timerVal">0:00.0</div>
+  <div class="row" id="lapVal">LAP <b>1/3</b></div>
+  <div class="row" id="cpVal">CHECKPOINT <b>0/12</b></div>
+  <div class="row" id="lastLapVal"></div>
+</div>
+
+<div class="hud" id="topRight" style="display:none">
+  <button class="iconBtn" id="camBtn" title="Camera (C)">📷</button>
+  <button class="iconBtn" id="muteBtn" title="Sound (M)">🔊</button>
+  <button class="iconBtn" id="pauseBtn" title="Pause (Esc)">⏸</button>
+</div>
+
+<div class="hud panel" id="speedoWrap" style="display:none">
+  <canvas id="speedo" width="210" height="170"></canvas>
+  <div id="nitroWrap">
+    <div class="lab">NITRO [SHIFT]</div>
+    <div id="nitroBarBg"><div id="nitroBar"></div></div>
+  </div>
+</div>
+
+<div class="hud panel" id="mapWrap" style="display:none">
+  <canvas id="minimap" width="168" height="168"></canvas>
+</div>
+
+<div id="countTxt"></div>
+<div id="toast"></div>
+<div id="hintBar">W/↑ accelerate &nbsp;•&nbsp; S/↓ brake &nbsp;•&nbsp; A D steer &nbsp;•&nbsp; SPACE handbrake &nbsp;•&nbsp; SHIFT nitro &nbsp;•&nbsp; F wheelie &nbsp;•&nbsp; C camera &nbsp;•&nbsp; R reset to road</div>
+
+<div id="touchUI">
+  <div class="tbtn" id="tLeft">◀</div>
+  <div class="tbtn" id="tRight">▶</div>
+  <div class="tbtn" id="tBrake">BRAKE</div>
+  <div class="tbtn" id="tGas">GAS</div>
+  <div class="tbtn" id="tNitro">NITRO</div>
+</div>
+
+<div class="overlay" id="menu">
+  <div class="card panel">
+    <h1 class="logo">APEX <span>RIDE</span></h1>
+    <div class="sub">HYPER BIKE RACING</div>
+    <div class="tagline">Real scanned bikes, pro rider, traffic, 3-lap time trial — <b>full throttle!</b></div>
+
+    <div id="bikeCards">
+      <div class="bikeCard sel" data-bike="0">
+        <div class="emoji">🏍️</div>
+        <h3>V4R PANIGALE</h3>
+        <div class="desc">Italian superbike • rider + helmet (customizable)</div>
+        <div class="stat"><span class="nm">SPEED</span><div class="barBg"><div class="bar" style="width:88%"></div></div><span class="vl">302</span></div>
+        <div class="stat"><span class="nm">ACCEL</span><div class="barBg"><div class="bar" style="width:80%"></div></div><span class="vl">8.2</span></div>
+        <div class="stat"><span class="nm">GRIP</span><div class="barBg"><div class="bar" style="width:92%"></div></div><span class="vl">9.1</span></div>
+      </div>
+      <div class="bikeCard" data-bike="1">
+        <div class="emoji">🏍️</div>
+        <h3>CRUISER CUSTOM</h3>
+        <div class="desc">Lowrider cruiser • rider + helmet built-in</div>
+        <div class="stat"><span class="nm">SPEED</span><div class="barBg"><div class="bar" style="width:58%"></div></div><span class="vl">216</span></div>
+        <div class="stat"><span class="nm">ACCEL</span><div class="barBg"><div class="bar" style="width:55%"></div></div><span class="vl">6.1</span></div>
+        <div class="stat"><span class="nm">GRIP</span><div class="barBg"><div class="bar" style="width:66%"></div></div><span class="vl">7.4</span></div>
+      </div>
+      <div class="bikeCard" data-bike="2">
+        <div class="emoji">⚡</div>
+        <h3>VOLT X-CONCEPT</h3>
+        <div class="desc">Electric concept bike • rider + helmet (customizable)</div>
+        <div class="stat"><span class="nm">SPEED</span><div class="barBg"><div class="bar" style="width:96%"></div></div><span class="vl">324</span></div>
+        <div class="stat"><span class="nm">ACCEL</span><div class="barBg"><div class="bar" style="width:100%"></div></div><span class="vl">9.8</span></div>
+        <div class="stat"><span class="nm">GRIP</span><div class="barBg"><div class="bar" style="width:78%"></div></div><span class="vl">8.0</span></div>
+      </div>
+    </div>
+
+    <div class="customRow">
+      <div class="customBox">
+        <div class="lab">HELMET COLOR</div>
+        <div class="swatches" id="helmetSw">
+          <div class="sw sel" data-c="0xd8232a" style="background:#d8232a"></div>
+          <div class="sw" data-c="0x14161a" style="background:#14161a"></div>
+          <div class="sw" data-c="0xf2f3f5" style="background:#f2f3f5"></div>
+          <div class="sw" data-c="0x1e6fd9" style="background:#1e6fd9"></div>
+          <div class="sw" data-c="0xd9a41e" style="background:#d9a41e"></div>
+          <div class="sw" data-c="0x1fa84f" style="background:#1fa84f"></div>
+        </div>
+      </div>
+      <div class="customBox">
+        <div class="lab">VISOR</div>
+        <div class="swatches" id="visorSw">
+          <button class="visorBtn sel" data-v="dark">DARK</button>
+          <button class="visorBtn" data-v="clear">CLEAR</button>
+          <button class="visorBtn" data-v="gold">GOLD</button>
+          <button class="visorBtn" data-v="red">RED</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="btnRow">
+      <button class="bigBtn" id="startRaceBtn">🏁 TIME TRIAL</button>
+      <button class="bigBtn blue" id="startFreeBtn">🛣️ FREE RIDE</button>
+    </div>
+
+    <div class="helpGrid">
+      <div><b>W / ↑</b> — accelerate</div><div><b>S / ↓</b> — brake / reverse</div>
+      <div><b>A D / ← →</b> — steer &amp; lean</div><div><b>SPACE</b> — handbrake drift</div>
+      <div><b>SHIFT</b> — nitro boost</div><div><b>F</b> — wheelie</div>
+      <div><b>C</b> — camera (chase / close / helmet)</div><div><b>R</b> — back to road</div>
+      <div><b>Mobile</b> — touch buttons</div>
+    </div>
+    <div class="bestLine" id="bestVal">BEST TIME: —</div>
+    <div class="loadLine" id="loadLine">Loading real 3D models…</div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="pausePanel">
+  <div class="card panel" style="max-width:520px">
+    <h1 class="logo" style="font-size:38px">PAUSED</h1>
+    <div class="btnRow">
+      <button class="bigBtn" id="resumeBtn">▶ RESUME</button>
+      <button class="modeBtn" id="restartBtn">↺ RESTART</button>
+      <button class="modeBtn" id="quitBtn">🏠 MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endPanel">
+  <div class="card panel" style="max-width:760px">
+    <h1 class="logo" style="font-size:40px">FINISH! <span>🏆</span></h1>
+    <div class="sub">AFTER RACE REPORT</div>
+    <div class="statsGrid">
+      <div class="statBox"><div class="v" id="endTime">—</div><div class="k">TOTAL TIME</div></div>
+      <div class="statBox"><div class="v" id="endBestLap">—</div><div class="k">BEST LAP</div></div>
+      <div class="statBox"><div class="v" id="endTop">—</div><div class="k">TOP SPEED</div></div>
+    </div>
+    <div class="bestLine" id="endBest"></div>
+    <div class="btnRow">
+      <button class="bigBtn" id="againBtn">↺ RACE AGAIN</button>
+      <button class="modeBtn" id="menuBtn2">🏠 MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">{"imports":{"three":"./three.module.min.js","three/addons/":"./addons/"}}</script>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
